@@ -1,0 +1,4 @@
+* -text
+*.COM binary
+*.zip binary
+*.md text eol=lf
