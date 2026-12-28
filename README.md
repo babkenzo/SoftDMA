@@ -133,6 +133,11 @@ The tested COM is 3,234 bytes on disk. It retains 57 paragraphs (912 bytes inclu
 
 See [RDMA.TXT](driver/RDMA.TXT) for counter definitions. For a compatibility report, include the card, ESS ID, laptop, DOS version, enabler output, game version, mode, audible result and the counters before unloading.
 
+## Licensing
+
+* **SoftDMA** © 2026 babkenzo. The RDMA driver, original diagnostics, earlier SoftDMA drivers and accompanying documentation are available under the [MIT License](LICENSE). The driver ZIP includes this notice as `LICENSE.TXT`.
+* **AUDRX2** is a separate derivative of zikolas's AUDIGO. The enabler source and binaries in [enabler](enabler/), [AUDRX2.zip](downloads/AUDRX2.zip) and [RX2W.zip](history/RX2W.zip) remain under the [GNU General Public License version 2](enabler/AUDRX2/LICENSE). Both enabler archives include the corresponding source and GPL text. The root MIT license does not apply to AUDRX2 or its derivatives.
+
 ## Files and credits
 
 * [driver](driver/) contains the current source, binaries, DOS instructions and test results.
