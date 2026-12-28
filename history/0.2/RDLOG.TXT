@@ -1,0 +1,52 @@
+RDMA hardware tests | REX-5572, DSP 3.01, ESS ID 688B
+======================================================
+
+Laptop with Comrade, MS-DOS environment, HIMEM only for extended
+memory. AUDIGO 1.1-RX1 /PCIC /CARD=ES /NOMPU in socket 0. SB 220h,
+IRQ 5, DMA 1. No I/O interception or external protected-mode host.
+
+RDMA 0.2 is 1277 bytes on disk. It keeps 39 paragraphs (624 bytes,
+including the PSP, excluding DOS MCB). The first 359 bytes, including
+the full resident code and data, match the initial 0.1 game build.
+The rest of 0.2 improves mode handling and the stats snapshot.
+
+Bench results for 0.2, fresh load each time, in hex
+                            D1 count   IRQ5   BIOS ticks
+RDSINGLE     RDMA /S            FFFF   0001      0003
+RDTEST       RDMA /A            03FF   0020      0013
+
+Single-cycle transferred 1024 bytes. One invalid snapshot was
+counted, consistent with a terminal FFFFh count. Circular transferred
+8192 bytes, eight wraps, 32 IRQ5s, no rejected snapshots or stalls.
+
+FastDoom 1.0.4 (DOS/32A) /A
+  FDOOM -config C:\RDFD.CFG -timedemo demo1 -nomusic
+  1710 gametics in 1311 realtics, 45.652 FPS. Clean game effects
+  confirmed by listener. No comparison baseline. RDMA 0.1 totals
+  including the preceding 8192-byte bench run were 00095040h bytes,
+  009Bh wraps, 0 rejected and 0 stalled. Game delta 602176 bytes,
+  147 wraps. No game binary edits.
+
+Wolfenstein 3-D /S
+  Without Comrade, digitized Sound Blaster enabled. Door sound and
+  first shot audible, then freeze. Reboot required. Original CONFIG.WL6
+  restored and verified. Do not rely on /S for Wolfenstein.
+  Relevant code for the suspected interrupt-disabled wait:
+  https://github.com/id-Software/wolf3d/blob/master/WOLFSRC/ID_SD.C#L246-L268
+
+Duke Nukem II and Pinball Fantasies
+  Both rejected available conventional memory with Comrade loaded.
+  No playback result. Comrade used about 101 KB. The clean boot run
+  stopped at Wolfenstein before reaching Duke II.
+
+Warcraft 1.20 (DOS/4GW) /A
+  WAR.EXE loader references dos4gw.exe. SETUP.EXE selected Sound
+  Blaster Pro, 220h IRQ5 DMA1. Loaded C:\GMOUSE\GMOUSE.COM before
+  a fresh RDMA /A. Ran WAR. Listener confirmed working digital sound.
+  Exit to DOS, original CONFIG.WAR restored and verified byte for byte.
+  0.2 status immediately before unload (hex)
+  tickLo Hi bytesLo Hi starts wraps bad pending stall
+  CEC1 0001 02D5 000E 0002 01C1 0000 0386 0005
+  918229 bytes sent, 449 wraps, no invalid snapshots and five service
+  attempts with zero bytes sent. These counters cannot prove glitch-free
+  output. RDMA /U returned successfully.

@@ -1,0 +1,122 @@
+RWSYNC 0.3   |   Wolfenstein 3-D single-cycle playback
+RATOC REX-5572, ES1688 ID 688B, A220 I5 D1, real DOS 386+
+
+INSTALL AND PLAY
+
+This is a separate experimental driver. Keep RDMA 0.2 /A for FastDoom
+and Warcraft. Never load both at once. Use a clean boot without Comrade
+for Wolf3D on this machine. Leave the card inserted. IRQ5 and DMA1 must
+be dedicated to the card. Do not run with another RTC periodic user,
+another card at 220h, recording software, or real ISA DMA on D1.
+
+Copy RWSYNC.COM and RWWOLF.BAT to C:\. Once per boot, enable the card
+using the existing enabler. On the test laptop the command is
+
+  C:\RXTEST\AUDIGO /PCIC /CARD=ES /NOMPU
+
+Then run
+
+  CD \GAMES\WOLF3D
+  C:\RWWOLF
+
+Select Sound Blaster for digitized sounds in Wolf3D. RWWOLF leaves
+the game's configuration under normal game control. It sets BLASTER,
+loads the TSR, runs the game, shows statistics and unloads the TSR.
+Keep the TSR resident until Wolf3D exits. One launch per install.
+
+Equivalent manual sequence after enabling the card, in the game folder
+
+  SET BLASTER=A220 I5 D1 T4
+  C:\RWSYNC /W
+  WOLF3D.EXE
+  C:\RWSYNC
+  C:\RWSYNC /U
+
+The /W switch checks WOLF3D.EXE CRC32 FBE11EB3 (110715 bytes on the
+test machine). A different version needs its own verification. The
+game executable is opened read-only. No game or configuration files
+are included here. /S enables the service for bench tests without the
+in-memory Wolf3D fix. Do not use /S to play Wolf3D.
+
+HOW IT WORKS
+
+The TSR polls the real DSP on RTC IRQ8 at 1024 Hz. It reads the DMA1
+buffer address and count, feeds actual sample bytes to 22Ch during
+sustained busy periods, and updates the 8237. The game owns IRQ5.
+No I/O port trapping, debug registers, protected-mode host or EMM
+is involved. The TSR retains 57 paragraphs (912 bytes incl. PSP).
+
+The game can disable interrupts and wait for an opening to send
+D0h (pause) or D4h (continue). If the DSP needs more samples before
+opening its command window, IRQ8 cannot supply them during that wait.
+In /W mode the TSR finds the installed sound IRQ vector, verifies
+the handler and both expected loops, and changes eight bytes at each
+wait in RAM. A direct far call replaces each polling loop. If needed
+the call services the DMA buffer synchronously. It never enables
+interrupts or acknowledges a PIC interrupt. The game retains the
+original command writes. Both changes disappear when the game exits.
+
+STATS (HEX)
+
+The first two pairs of words are RTC ticks and PCM bytes, low first.
+starts = DMA snapshots, ends = buffers exhausted, bad = invalid DMA
+snapshots including FFFFh, pend = IRQ flag seen, stall = empty service
+attempts. calls = wait routine calls. helped = waits exceeding the
+quick poll and entering the service path. timeout = waits still busy
+after eight attempts. fix = 0001 when both calls were installed.
+A timeout still returns control to the original command sequence,
+so subsequent playback can fail. A fix value of zero means the
+cooperative change did not run. Quit before trying digitized effects
+on an unsupported build. The rest of the game's waits are unchanged.
+
+BENCH TESTS ONLY
+
+RWWAIT.COM runs alone with IRQ5 masked. It tests the DSP command
+window after different delays and transfer lengths.
+RWSTRESS.COM is the baseline with RDMA 0.2 /S (separate package).
+RWCOOP.COM uses RWSYNC /S and explicitly calls the same service.
+Both require IRQ5 free and masked. They program D1, run short sounds
+and restore IRQ5. One full run expects hex 0020 0018 0008 0000
+(32 cycles, 24 early stops, 8 completion interrupts, 0 timeouts).
+Do not run the bench tests while playing a game.
+
+Rebuild any COM file with NASM, for example
+
+  nasm -f bin RWSYNC.ASM -o RWSYNC.COM
+
+References
+https://github.com/id-Software/wolf3d/blob/master/WOLFSRC/ID_SD.C
+https://patents.google.com/patent/US5784595A/en
+https://www.alsa-project.org/files/pub/manuals/ess/DS1868B.PDF
+The ES1868 manual is a related-chip reference. The actual hardware
+test target was an ES1688.
+
+HARDWARE RECORD   |   RATOC REX-5572   |   RWSYNC 0.3
+
+RWWAIT: In two runs the DSP stayed busy for 4096 reads with zero,
+8 or 40 bytes supplied after a settling delay. Readiness returned
+after 72 paced writes in that test. This includes samples drained
+during the writes and is not a FIFO capacity measurement.
+
+RWSTRESS (RDMA 0.2 /S): 0001 0001 0000 0001. A timeout in cycle two.
+RWCOOP (RWSYNC 0.3): 0020 0018 0008 0000 in each of two final runs.
+The comparison demonstrates the wait problem in a bounded experiment.
+It does not identify an exact frozen PC for the earlier game hang.
+
+Wolf3D clean DOS session, original executable, digital sound enabled
+in a temporary configuration, real hardware. Listener reported
+perfect sound and the game returned to DOS normally.
+
+Hex tLo Hi bLo Hi starts ends bad pend stall calls helped timeout fix
+ EB18 0000 AF8B 0002 0043 0029 0000 0000 0003 007E 0010 0000 0001
+
+176011 PCM bytes, 67 starts, 41 buffer ends, 126 wait calls, 16
+entered the slow path, no timeouts, no rejected snapshots, three
+empty service attempts. Early stops can leave a buffer unfinished.
+One successful game session is not a long-term stability guarantee.
+CONFIG.WL6 was verified byte-for-byte after restoration. The EXE
+length and CRC32 matched the pre-test file after exiting.
+
+On the test laptop only, C:\RWPLAY.BAT runs the test with its local
+temporary configuration and restarts Comrade on exit. The portable
+launcher RWWOLF.BAT does neither. Use the portable one for normal play.

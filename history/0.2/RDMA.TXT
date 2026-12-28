@@ -1,0 +1,87 @@
+RDMA 0.2   |   RATOC REX-5572   |   Experimental DOS driver
+
+Use with the identified ES1688 (E7 response 688B), DSP 220h, IRQ 5,
+DMA 1 on this PCMCIA laptop. The only runtime file is RDMA.COM.
+The card needs a working enabler first. Do not use on an ISA card,
+with conflicting built-in audio, another DMA 1 device or a second
+program using periodic RTC interrupts. Leave the card inserted.
+
+QUICK START
+
+  C:\RXTEST\AUDIGO /PCIC /CARD=ES /NOMPU
+  SET BLASTER=A220 I5 D1 T4
+  C:\RDMA /A
+  CD \GAMES\FDOOM
+  FDOOM -config C:\RDFD.CFG -timedemo demo1 -nomusic
+  C:\RDMA
+  C:\RDMA /U
+
+AUDIGO 1.1-RX1 is already on the test laptop. It is separate from
+this package. Skip the first line if already enabled. RDPLAY.BAT
+runs the above demo from C: after enablement. It expects the files
+at the paths shown and returns to C:\. Keep your own game data.
+No boot changes or additional memory manager are needed.
+
+  RDMA /A   Circular DMA for continuously mixed sound.
+  RDMA /S   Experimental single-cycle mode. See freeze warning below.
+  RDMA      Show mode and counters in hex.
+  RDMA /U   Remove after quitting the game.
+
+Use a fresh install per game. Do not load other residents over RDMA.
+Install mouse drivers first. If the game leaves the DSP running or
+takes over the RTC, reboot before testing again. Do not add this
+prototype to AUTOEXEC.BAT. Save work before testing unfamiliar games.
+
+LIMITS
+
+Wolf3D froze after initial successful effects with /S. Avoid it.
+The game can wait for the DSP with interrupts disabled. If the DSP
+needs another sample during that wait, the RTC handler cannot run.
+This is a possible cause, not a traced instruction at the freeze.
+
+The real DSP interprets the game's commands. The TSR uses sustained
+busy at 22Ch as a hint to read a conventional-memory DMA 1 buffer.
+There is no command trap. The first sample, stop, pause, record,
+DSP reset and channel reuse cannot always be distinguished. Only
+8-bit playback is targeted. Don't record or run diagnostics that
+use input DMA. A buffer must stay inside one 64 KiB page below A0000h.
+FFFFh counts are treated as exhausted. No virtual memory translation.
+No other channel may concurrently program the shared 8237 flip-flop.
+
+RDMA uses RTC IRQ8 at 1024 Hz, leaving the PIT to the game. Each
+service sends up to 40 bytes, with busy checks between samples.
+The real DSP owns the sample clock, format and block interrupts.
+The game must allow IRQ8 through often enough. DOS extenders that
+do not reflect it to real mode may stall. Timing varies by machine.
+
+The address/count update and saved reload follow IBM US5784595A,
+https://patents.google.com/patent/US5784595A/en
+In /A the saved ring is reloaded on wrap. /S masks the channel at
+the end and leaves count FFFFh. There is no fake DMA bus transfer,
+terminal-count status bit or software sound interrupt. DMA register
+writes update base and current together. Progress is burst-granular.
+This requires an unused physical D1 with no device asserting DRQ.
+
+COUNTERS
+
+ticks and bytes are each two 16-bit words, LOW first. Combine as
+high * 65536 + low. The other fields are individual 16-bit counters.
+starts counts new DMA snapshots, wraps counts ring or buffer ends.
+bad counts rejected snapshots including FFFFh. pending counts DSP
+interrupt flag observations during feeding. stall counts service
+attempts that sent no data. These are not exact IRQ or underrun counts.
+
+TEST PROGRAMS
+
+Run only on the enabled test card with IRQ 5 masked and free.
+RDMA /A then RDTEST should return D1count 03FF, IRQ5 0020.
+Unload. RDMA /S then RDSINGLE should return FFFF, IRQ5 0001.
+Unload again. Both tests generate a tone and program DMA 1. They
+restore the IRQ5 handler and mask and leave DMA 1 masked. The tick
+value is elapsed BIOS ticks. Verify the counters printed on screen.
+
+BUILD (NASM)
+
+  nasm -f bin RDMA.ASM -o RDMA.COM
+  nasm -f bin RDTEST.ASM -o RDTEST.COM
+  nasm -f bin -DSINGLE RDTEST.ASM -o RDSINGLE.COM

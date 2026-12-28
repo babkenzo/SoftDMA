@@ -1,0 +1,98 @@
+RDMA 0.4 | RATOC REX-5572 | Real DOS 386+
+===========================================
+
+One TSR replaces RDMA 0.2 and RWSYNC 0.3. Copy RDMA.COM only.
+Run the enabler once after boot. For the tested ThinkPad 560 use
+
+  C:\AUDRX2
+  SET BLASTER=A220 I5 D1 T4 P330
+
+Skip the first line if already enabled. The enabler is separate.
+Leave the card inserted. Use a free IRQ5 and DMA1. Run mouse drivers
+first. Leave Comrade unloaded for Wolf3D to free conventional memory.
+
+  RDMA /A     Circular (auto-init) playback, e.g. FastDoom or Warcraft
+  RDMA /S     Experimental single-cycle playback without game fixes
+  RDMA /W     Single-cycle playback with the Wolf3D wait-loop fix
+  RDMA        Display mode and counters, or help if unloaded
+  RDMA /U     Unload after the game exits
+
+Choose one mode per launch. Exit the game, unload and then select
+another mode. Do not load the old drivers alongside this one. RDMA 0.4
+checks for both previous drivers at the top of INT 70h. Always use
+the same version to unload. No AUTOEXEC.BAT changes are required.
+
+FASTDOOM
+
+  C:\RDMA /A
+  CD \GAMES\FDOOM
+  FDOOM
+  C:\RDMA /U
+
+Choose Sound Blaster effects, 220h, IRQ5, DMA1. Select music
+independently. The card's MPU-401 output port is 330h.
+
+WOLFENSTEIN 3-D
+
+  CD \GAMES\WOLF3D
+  C:\RDMA /W
+  WOLF3D -NOSS
+  C:\RDMA
+  C:\RDMA /U
+
+Select Sound Blaster for digitized sounds. Use AdLib/Sound Blaster
+for music and effects. /W applies once per install. Run it from the
+game directory with the verified 110715-byte WOLF3D.EXE, CRC32
+FBE11EB3. RDMA opens it read-only and validates both waits in memory.
+It changes two eight-byte loops in RAM to call the TSR when the DSP
+is busy with interrupts disabled. The EXE on disk stays unchanged.
+Keep the TSR loaded until the game exits. Do not play Wolf3D in /S.
+
+-NOSS is Wolf's own switch to skip Disney Sound Source detection.
+With AUDRX2 and MIDI enabled the PCMCIA window from 330h to 38Bh
+also maps 378h. Probing that printer port can freeze the laptop
+even without RDMA. Avoid other printer port probes in this setup.
+
+LIMITS
+
+Only 8-bit playback on the tested ESS 688B at 220h, D1. Use real
+DOS and a free periodic RTC. No concurrent RTC, recording, real ISA
+DMA1, competing sound drivers, or other 8237 programming. The game
+owns IRQ5. IRQ8 polls 22Ch at 1024 Hz and sends up to 40 bytes per
+tick. Games must allow enough IRQ8 service. No port trapping or
+extra protected mode host is used. This is experimental hardware
+support. Save work before testing other games.
+
+The single buffer must fit in a 64 KiB page below A0000h. The TSR
+advances DMA1 address and count in bursts. /A reloads on wrap.
+In /S and /W it masks D1 at buffer end and leaves the count FFFFh.
+No terminal-count status bit or sound interrupt is synthesized.
+Mode selection is manual. Pauses, channel reuse and DSP resets can
+be ambiguous. The register update approach follows US5784595A.
+
+STATUS
+
+All counters are hex. Ticks and PCM bytes each use two words,
+low first. Combine as high * 65536 + low. Next come new snapshots,
+buffer ends, rejected snapshots, DSP pending flags and empty service
+attempts. Final four fields count synchronous calls, waits needing
+help, timeouts and Wolf fix installations. In /W look for fix 0001
+after playback and timeout 0000. Zeroes are normal in /A and /S.
+
+OPTIONAL BENCH TESTS
+
+Run only with the enabled Ratoc and IRQ5 free and masked.
+Use /A with RDTEST for a 32-interrupt tone or RXMTEST for the
+tone plus one MIDI note at 330h. Use /S with RDSINGLE for a
+single block or RDCOOP for 24 early stops and 8 completions.
+RDCOOP explicitly calls the wait helper. That test alone does
+not establish compatibility with a game in plain /S. Unload
+with /U between modes.
+
+BUILD WITH NASM
+
+  nasm -f bin RDMA.ASM -o RDMA.COM
+  nasm -f bin RDTEST.ASM -o RDTEST.COM
+  nasm -f bin -DSINGLE RDTEST.ASM -o RDSINGLE.COM
+  nasm -f bin RDCOOP.ASM -o RDCOOP.COM
+  nasm -f bin RXMTEST.ASM -o RXMTEST.COM

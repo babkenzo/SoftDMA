@@ -1,0 +1,34 @@
+REX-5572 | FastDoom and Wolf3D startup notes
+Tested enabler on this laptop: C:\RXTEST\AUDIGO.COM 1.1-RX1.
+
+FastDoom
+--------
+C:\RXTEST\AUDIGO /NOMPU
+SET BLASTER=A220 I5 D1 T4
+C:\RDMA /A
+CD \GAMES\FDOOM
+FDOOM
+
+After exiting: C:\RDMA /U
+The BLASTER line is already set by this laptop's AUTOEXEC.BAT.
+No alternative CFG or special game switches are needed. Leave digital
+effects set to Sound Blaster. The original settings were verified with
+8 channels, stereo enabled, snd_rate 2, music device 2, FX device 3.
+The explicit enabler form /PCIC /CARD=ES /NOMPU also works.
+
+Troubleshooting
+---------------
+With IRQ 5 free and RDMA /A installed, run C:\RDTEST at the DOS prompt.
+Expected hex IRQ5 = 0020 (32 hardware interrupts). With bare AUDIGO,
+this laptop returned 0000; adding /NOMPU returned 0020. The test is
+optional. /NOMPU disables the onboard MPU-401 MIDI interface. The
+specific internal cause of lost interrupts has not been isolated.
+
+Wolfenstein 3D
+--------------
+Use a clean boot without Comrade for conventional memory.
+AdLib only: enable the card with /NOMPU and launch WOLF3D.
+For digital effects on the tested game version, use C:\RWWOLF from
+the game folder after enabling the card, and select Sound Blaster in
+the game's digitized sound menu. RWWOLF uses RWSYNC /W. Do not load
+RDMA at the same time. Plain RDMA /S has previously frozen in-game.

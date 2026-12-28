@@ -1,0 +1,44 @@
+RDMA 0.4 | ThinkPad 560 | Ratoc REX-5572 | 2026-12-28
+
+Binary 3234 bytes, CRC32 89380EBB, resident 57 paragraphs (912 bytes)
+SHA256 350acbe508dd70983304d641f99ea64ddfceb18ce645ac8a78fc4db1054cbadf
+NASM 2.16.03. Identical resident instructions to RWSYNC 0.3.
+Only the resident identifier differs. The new installer sets the
+mode and keeps the Wolf indicator separate from the one-shot arming.
+
+DOS hardware test with AUDRX2 1.1-RX2, MPU enabled, socket 0,
+220h, IRQ5, DMA1, FM 388h, MPU 330h, ESS mixer 40h = 9Bh.
+
+ /S     RDSINGLE  1024 PCM bytes, D1 FFFFh, one IRQ5
+ /S     RDCOOP    32 cycles, 24 stops, 8 completions, 0 timeouts
+ /A     RDTEST    8192 PCM bytes, D1 03FFh, 32 IRQ5
+ /A     RXMTEST   D1 03FFh, 32 DSP IRQs, 6 MIDI bytes, 2 other IRQs
+
+RDCOOP uses explicit calls to the helper. Physical MIDI sound was
+not verified. No external MIDI receiver was available.
+
+FastDoom 1.0.4, DOS/32A, Sound Blaster effects, music off, /A
+ FDOOM -config C:\RDFD.CFG -timedemo demo1 -nomusic
+ 1710 gametics, 1308 realtics, 45.756 FPS, 600468 bytes, 146 wraps
+ A28C 0000 2994 0009 0001 0092 0000 0494 0000 0000 0000 0000 0000
+ Game exited and driver unloaded. Mouse initialization gave a
+ warning during this unattended demo. No listening check.
+
+Driver correctly rejected a second install, RDMA 0.2 or RWSYNC 0.3
+already loaded, multiple mode switches and /W outside Wolf's folder.
+INT 70h restored to 0560:0035 after unload in the Comrade session.
+An offline check against the unpacked game image found exactly two
+8-byte changes and no changes when either signature was altered.
+
+Wolfenstein 3-D, WOLF3D.EXE CRC32 FBE11EB3, /W
+ Clean DOS boot, AUDRX2 with MPU enabled, WOLF3D -NOSS.
+ User heard clear digital effects and exited normally.
+ 6E0F 0000 99C0 0000 000D 0007 0000 0000 0000 001A 0005 0000 0001
+ 39360 bytes, 13 buffer starts, 7 ends, 26 synchronous waits,
+ 5 needed help, 0 timeouts, 0 stalls, 1 fix installed.
+ Mixer 40h remained 9Bh. EXE checksum unchanged. Temporary test
+ configuration restored byte for byte after exit. Select Sound
+ Blaster digitized sounds in Wolf3D for normal sessions.
+
+These are individual hardware runs, not a long-term stability test.
+Warcraft was previously tested with RDMA 0.2, not retested in 0.4.

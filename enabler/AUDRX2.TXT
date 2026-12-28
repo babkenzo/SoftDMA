@@ -1,0 +1,78 @@
+AUDRX2 1.1-RX2 | REX-5572 digital audio and MPU-401 output
+=========================================================
+
+This separate GPLv2 build is based on the local AUDIGO 1.1-RX1.
+Use AUDRX2.COM in place of AUDIGO.COM. Do not run both in sequence.
+For the tested laptop, start clean with the Ratoc in socket 0.
+Leave onboard audio disabled. Run
+
+  C:\AUDRX2
+  SET BLASTER=A220 I5 D1 T4 P330
+  C:\RDMA /A
+
+Choose Sound Blaster Pro effects at 220h IRQ5 DMA1 and General MIDI
+or MPU-401 UART music at 330h. No /NOMPU. No second host IRQ needed.
+RDMA is the original 0.2 driver for continuously mixed games.
+For Wolf3D use RWSYNC /W instead of RDMA. Wolf3D uses FM music.
+
+FastDoom 1.0.4: choose General MIDI at 330h for music in setup and
+Sound Blaster effects, then start FDOOM normally. To test without
+changing defaults, copy RXMIDI.CFG to C:\ and optionally use
+FDOOM -config C:\RXMIDI.CFG from the game directory.
+Exit the game before C:\RDMA /U. Avoid running other IRQ5 or
+DMA1 drivers, MIDI input, or another RTC periodic user.
+
+Optional hardware check
+-----------------------
+With RDMA /A installed, IRQ 5 free and masked, attach an external MIDI
+module listening on channel 1. Start RXMTEST.COM. It initializes the
+UART and sends a single middle C note on/off during a PCM test tone.
+It resets the DSP, programs D1 and temporarily owns IRQ 5.
+Expected hexadecimal result on the test machine:
+
+  D1count DSPirq MIDIbytes ticks otherIRQ5
+  03FF    0020   0006      0012  0002
+
+Ticks may vary. Three consecutive runs passed. The test separates
+non-DSP edges from the 32 real DSP completions. The two other edges
+are consistent with the reset and UART-mode acknowledgments. Six
+bytes means they were written to the UART after ready checks. No
+external module was connected, so physical MIDI output and sound
+are unverified. This is for MIDI output, not interrupt-driven input.
+
+Evidence
+--------
+On the same enabled card, changing only mixer 40h and issuing F2h
+produced these IRQ5 counts before and after MPU reset. All enabled
+settings acknowledged MPU reset with FEh at 330h.
+
+  03h disabled  1
+  9Bh           1  1
+  BBh           0  0  (original AUDIGO with IRQ5)
+  DBh           0  0
+  FBh           0  0
+
+Returning to 03h restored DSP IRQ5 each time. Changing the mixer
+selection alone was sufficient. No board schematic was used.
+RX2 selects code 4 (9Bh here) instead of 5 (BBh) for the MPU when
+the PCIC backend identifies the REX-5572 with IRQ5. It preserves
+port, FM and other mixer bits. The host socket remains on IRQ5.
+The conventional ESS name for code 4 is IRQ9. This does not route a
+new host IRQ9 through PCMCIA. The physical card can still signal
+non-DSP events on the socket. Do not infer independent MIDI input.
+
+FastDoom 1.0.4 with snd_musicdevice 6, snd_mport 816 and sfx 3:
+1710 gametics in 1834 realtics, 32.633 FPS. RDMA transferred 1167852
+bytes during the run. Zero rejected snapshots and zero stalls.
+The normal game config was not changed.
+
+Build and references
+--------------------
+Enabler sources and license are under AUDRX2. From AUDRX2/src:
+  nasm -f bin AUDIGO.ASM -o AUDRX2.COM
+Build the two other COM files from their matching ASM with nasm -f bin.
+The included upstream README and RX1 notes describe earlier versions.
+For this build follow this file instead.
+https://www.alsa-project.org/files/pub/manuals/ess/DS1868B.PDF
+Related ESS family guidance, MPU-401 UART mode, p. 26.
+https://github.com/viti95/FastDoom/blob/master/FASTDOOM/i_sound.h
