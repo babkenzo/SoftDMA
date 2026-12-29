@@ -141,7 +141,7 @@ See [RDMA.TXT](driver/RDMA.TXT) for counter definitions. For a compatibility rep
 ## Contributors
 
 * [babkenzo](https://github.com/babkenzo) — project direction, hardware experiments and listening tests on the ThinkPad 560.
-* [OpenAI Codex](https://github.com/apps/chatgpt-codex-connector) — AI assistance with the assembly driver, diagnostic tools, hardware testing and documentation.
+* [Codex](https://github.com/openai/codex) — AI assistance with the assembly driver, diagnostic tools, hardware testing and documentation.
 
 ## Files and credits
 
