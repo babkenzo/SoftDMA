@@ -85,6 +85,6 @@ SoftDMA and its original diagnostics use the [MIT license](LICENSE). The package
 ## Contributors
 
 * [babkenzo](https://github.com/babkenzo) — project direction, hardware experiments, gameplay and listening tests on the ThinkPad 560 and 360CE.
-* [Codex](https://github.com/openai/codex) — AI assistance with assembly programming, diagnostics, hardware testing and documentation.
+* [Codex](https://github.com/codex) — AI assistance with assembly programming, diagnostics, hardware testing and documentation.
 
 For compatibility reports, include the laptop, card and ESS ID, DOS and game versions, enabler switches, driver mode, audible result and `SD /I` output before unloading.
