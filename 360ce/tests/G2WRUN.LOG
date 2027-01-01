@@ -1,0 +1,6 @@
+Generic /W wait detection
+Hex tLo Hi bLo Hi starts ends bad pend stall busy help timeout arms
+ EAF1 0001 6A4B 0005 0099 0048 0000 0001 0000 0048 0048 0000 0001
+Hex hit0 hit1 hit2 hit3 skip drop clash scans found over stale away back max
+ 00DB 0093 0000 0000 0000 0001 0000 0001 0002 0000 0000 00C4 00BB 0008
+SDG2 G2 removed

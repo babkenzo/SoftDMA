@@ -1,0 +1,24 @@
+SoftDMA G2 on the ThinkPad 360CE and Ratoc REX-5572
+==================================================
+
+Real DOS with Comrade resident. AUDIGO /PCIC /CARD=ES /NOMPU.
+Sound Blaster 220h IRQ5 DMA1. No game-specific offsets in the TSR.
+
+G2PROBE.LOG covers the four-slot diagnostic. All four fired, with
+24 early stops, 8 completed transfers and no timeouts.
+
+G2WRUN.LOG covers Wolf3D -NOSS, executable CRC32 FBE11EB3.
+The player completed level one and reported perfect effects.
+The scanner found 2 waits in 1 scan. The two branches were executed
+219 and 147 times. The driver counted 354,891 sample writes across
+153 transfer starts and 72 terminal counts. Effects can stop early.
+It serviced 72 busy waits with 0 timeouts and 0 stalls.
+
+G2 armed once, stayed armed for 187 temporary IRQ5 changes, and
+released the breakpoints once. The longest change sampled during
+play was 2 RTC ticks. The final max includes game shutdown.
+Both loops read back unchanged during play at the detected sites.
+WATCH.CSV contains decimal snapshots. The two groups of counters
+were read separately and may span a tick. DOS logs use hexadecimal.
+This session does not establish long-term stability or prove what
+caused the G1 freeze. Other games remain unverified on hardware.

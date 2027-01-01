@@ -1,0 +1,10 @@
+sd360 /a 
+Phase D1 IRQ5 pre play reset held  03FF 0020 0000 2000 0000 0000
+Phase D1 IRQ5 pre play reset held  03FF 0020 0000 2000 0000 0000
+Phase D1 IRQ5 pre play reset held  03FF 0020 0000 2000 0000 0000
+Phase D1 IRQ5 pre play reset held  03FF 0020 0000 2000 0000 0098
+Phase D1 IRQ5 pre play reset held  03FF 0020 0000 2000 0000 0098
+Circular /A
+Hex tLo Hi bLo Hi starts ends bad pend stall calls helped timeout fix
+ 16DC 0000 A000 0000 0002 0028 0000 00A0 0000 0000 0000 0000 0000
+SD360 0.5 reset-guard removed

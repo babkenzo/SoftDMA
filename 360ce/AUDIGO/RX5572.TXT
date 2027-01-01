@@ -1,0 +1,71 @@
+AUDIGO 1.1-RX1   |   Local REX-5572 fix   |   2026-12-16
+==========================================================
+
+For the ThinkPad 560 with a RATOC REX-5572, boot real DOS without
+Socket Services or Card Services. Use a free SB base, IRQ and FM port.
+On the tested machine the conflicting built-in sound was disabled.
+Copy just AUDIGO.COM to your DOS tools directory and run
+
+    AUDIGO /PCIC /CARD=ES /NOMPU
+
+Expected output includes DSP v3.01 and COR @ 400h index 20 (verified).
+With the default settings the SB base is 220h, FM is 388h and IRQ is 5.
+Plain AUDIGO also works on this machine and maps MPU 330h as well.
+Use /S=1 /OFF to power down socket 1 only after leaving the game and
+unloading RXDAC. The original /OFF default is socket 0.
+
+RXDAC remains separate. For Wolfenstein digital audio, after enabling:
+
+    SET BLASTER=A220 I5 D1 T4
+    RXDAC
+    CD \GAMES\WOLF3D
+    WOLF3D
+
+After quitting the game, run RXDAC /U from its directory. Neither
+RXDAC nor any game data is included in this enabler package.
+
+What changed
+------------
+The original PCIC backend wrote the configuration option register
+while the 82365-compatible controller was still in memory mode.
+On this 560 a write of 20h left 40h in the register. After putting
+the controller in I/O mode the same write produced 60h. The index
+bits then read back as 20h and the DSP returned AAh after reset.
+
+RX1 first disables both I/O windows, preserving the attribute window.
+It puts the socket in I/O mode with IRQ routing off, waits 5 ms, then
+uses the original COR programming and verification code. I/O ranges
+and the selected IRQ are enabled by the usual code afterwards.
+Only the direct PCIC path for a positive REX-5572 identification uses
+this ordering. The generic RATOC match and /FORCE path do not select
+this fix. The CS, OB and LX backends are unchanged.
+
+Verification
+------------
+ThinkPad 560, socket 1, original AUDIGO 1.1 CRC32 C14120CD.
+The stock binary failed DSP reset in a clean DOS boot. RX1 succeeded
+both with the command above and with no switches after socket power
+cycling. RXDAC /T completed 3500 samples and one IRQ callback without
+reported timeouts. The original socket 0 failure was not retested
+with RX1. Other hardware has not been tested.
+The listener confirmed clear FM and DAC test tones. A subsequent
+clean boot started with socket power off and no CS or SS resident.
+RX1 again enabled the DSP and verified index 20h without prior setup.
+Wolfenstein was not run with this build during this test.
+Source and rebuild
+------------------
+This is an independent local modification of zikolas's AUDIGO 1.1.
+The unmodified source from audigo-1.1.zip reproduced the installed
+binary byte for byte. See LICENSE for GNU GPL v2. The included source
+already has the changes. AUDIGO-RX1.patch is for a clean 1.1 tree.
+From src, with NASM 2.16.03:
+
+    nasm -f bin AUDIGO.ASM -o ../AUDIGO.COM -l ../AUDIGO.lst
+
+For optional host tests run python TEST_RX.PY from the top directory
+with Unicorn 2 installed. The model checks the compiled PCIC sequence
+and card selection. It does not simulate a full computer or ESS DSP.
+
+AUDIGO.COM  30614 bytes  CRC32 900472EC
+SHA256 b8ad00263f05dcf195c2dc6f6443791b0195fefe73eca58a62887a39095a99b4
+

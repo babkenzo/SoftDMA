@@ -1,152 +1,90 @@
 # SoftDMA
 
-**Sound Blaster digital effects over PCMCIA in DOS.** SoftDMA is a 912-byte resident driver for the RATOC REX-5572 with an ESS ES1688. Its DOS executable is called **RDMA.COM**. Version 0.4 combines circular playback, single-cycle playback and a Wolfenstein 3-D compatibility mode.
+Play Sound Blaster digital effects in DOS on a **RATOC REX-5572** PC Card. The latest experimental package pairs **SD360 0.5** for continuous playback with **SDG2** for real-mode games such as Wolfenstein 3-D. One DOS batch file selects the driver and enables the card.
 
-A DOS game programs the motherboard's DMA controller as usual. The PC Card has no ISA DMA connection, but the programmed buffer address and count are still there. SoftDMA reads them, copies samples through the ESS command port and advances the DMA counters. The sound chip clocks the samples and raises real playback interrupts.
+[Download the DOS package](https://github.com/babkenzo/SoftDMA/raw/main/downloads/SoftDMA-360CE.zip) · [Matching source and licenses](https://github.com/babkenzo/SoftDMA/raw/main/downloads/SoftDMA-360CE-source.zip) · [SHA-256](downloads/SHA256SUMS) · [Browse source](360ce/SOFTDMA/) · [RDMA 0.4 and ThinkPad 560 guide](RDMA04.md)
 
-[Download RDMA 0.4](downloads/RDMA04.zip) · [Download the AUDRX2 enabler](downloads/AUDRX2.zip) · [Checksums](downloads/SHA256SUMS) · [Assembly source](driver/RDMA.ASM) · [Hardware results](driver/RESULTS.TXT)
+## Quick start
 
-## What works
+The test machine was an IBM ThinkPad 360CE (486DX2-50) with a REX-5572 in socket 0, DSP 3.01 and ESS ID `688Bh`. Timing depends on the CPU and PC Card controller. Save work before trying another system.
 
-Tests used an IBM ThinkPad 560, a REX-5572 in socket 0, DSP version 3.01 and ESS ID `688Bh`. The built-in audio device was disabled. Other cards and ESS revisions are unverified.
+1. Extract the DOS package so that `C:\SOFTDMA\SD.BAT` exists. Boot real DOS with the card inserted and onboard audio disabled. Keep IRQ5, DMA1 and the RTC periodic interrupt free. Avoid other sound TSRs, recording and concurrent DMA users. Load your mouse driver first if needed.
+2. Choose **Sound Blaster Pro**, 8-bit digital playback, base **220h**, **IRQ 5**, **DMA 1**. Use FM at **388h** for music. The launcher runs `AUDIGO /PCIC /CARD=ES /NOMPU` and sets `BLASTER=A220 I5 D1 T4`. This directly configures the controller for an ESS card with MIDI disabled. No Comrade, JEMM or HDPMI setup is required.
+3. Run one mode at a time. For FastDoom, type `C:\SOFTDMA\SD`, change to the game directory and run `FDOOM`. Quit to DOS, check counters with `C:\SOFTDMA\SD /I` and unload with `C:\SOFTDMA\SD /U`.
 
-| Game or test | Mode | Evidence |
-|---|---|---|
-| FastDoom 1.0.4, DOS/32A | `/A` | 0.4 finished demo 1 with 600,468 bytes transferred, 146 wraps, zero rejected snapshots and zero stalls. A listener confirmed effects on an earlier build. |
-| Wolfenstein 3-D | `/W` | Clear digital effects and normal exit on 0.4 with MPU enabled. Five waits needed help, zero timed out. Requires the supported EXE and `-NOSS` with the default enabler settings. |
-| Warcraft 1.20, DOS/4GW | `/A` | Digital sound confirmed on 0.2. [Earlier test log](history/0.2/RDLOG.TXT). No 0.4 retest yet. |
-| Single-cycle bench | `/S` | One 1,024-byte block, one IRQ5 and final count `FFFFh`. General game compatibility is open. |
-| PCM plus MPU-401 output | `/A` | 32 DSP interrupts while writing six bytes to the MIDI UART. No external module was available to verify audible MIDI. |
+For Wolf3D installed at `C:\GAMES\WOLF3D\WOLF3D.EXE`, type **`C:\SOFTDMA\SD WOLF`**. Select Sound Blaster for digitized effects. For another path, load `C:\SOFTDMA\SD /W`, run `WOLF3D -NOSS` in its own directory and unload afterward. The game switch skips the parallel-port Sound Source probe, which hung on a previous setup with MIDI enabled.
 
-These are individual hardware sessions. A successful benchmark cannot establish glitch-free playback in every game.
-
-## Try it on DOS
-
-Use a 386 or newer machine running real DOS. You need the tested card enabled at **220h, IRQ 5, DMA 1**, with IRQ5 and DMA1 free of other devices. This build uses RTC IRQ8. Avoid other periodic RTC users, recording, or physical DMA on channel 1. Save work before testing. An incompatible device or game can hang the machine.
-
-1. Extract `RDMA.COM` from the driver ZIP and `AUDRX2.COM` from the enabler ZIP to `C:\`. The other programs are optional diagnostics.
-2. Boot cleanly with the card inserted. The tested setup uses direct PCIC access without Socket Services or Card Services. Load any mouse driver before RDMA.
-3. Enable the card once and set the Sound Blaster environment.
-
-```bat
-C:\AUDRX2
-SET BLASTER=A220 I5 D1 T4 P330
-```
-
-Check the enabler report for the correct card, SB 220, FM 388, MPU 330 and IRQ 5. Skip the enabler command if the card is already active. No EMM386, JEMM, HDPMI or I/O port trapping is required.
-
-### FastDoom and continuously mixed audio
-
-Select Sound Blaster effects in game setup. Use your own game directory.
-
-```bat
-CD \GAMES\FDOOM
-C:\RDMA /A
-FDOOM
-C:\RDMA
-C:\RDMA /U
-```
-
-The last two commands display statistics and unload the resident driver. To reproduce the timed demo, copy [RDFD.CFG](history/0.2/RDFD.CFG) to `C:\` and use `FDOOM -config C:\RDFD.CFG -timedemo demo1 -nomusic`.
-
-### Wolfenstein 3-D
-
-Run `/W` **from the game directory**. Select Sound Blaster for digitized sounds and AdLib/Sound Blaster for music and effects.
-
-```bat
-CD \GAMES\WOLF3D
-C:\RDMA /W
-WOLF3D -NOSS
-C:\RDMA
-C:\RDMA /U
-```
-
-Two separate problems can freeze Wolf3D.
-
-* **Startup.** The PCMCIA controller has two I/O windows. AUDRX2 maps `220h–22Fh` and `330h–38Bh`. The latter includes the printer port at `378h`. Wolf's Disney Sound Source probe froze the test laptop, even as an isolated experiment. `-NOSS` skips that probe and leaves FM, Sound Blaster and MPU available. Avoid other printer-port probes while this window is active. If you do not need MIDI, `AUDRX2 /NOMPU` narrows the second window to `388h–38Bh`.
-* **During effects.** Wolf can disable interrupts and wait for the DSP before issuing pause or continue commands. If the DSP needs another sample, IRQ8 cannot help. `/W` checks the EXE length (110,715 bytes) and CRC32 (`FBE11EB3`), then validates the sound handler and both polling loops in RAM. It replaces two eight-byte waits with calls into RDMA so samples can still move. The EXE on disk stays unchanged. Use one launch per install. **Do not use plain `/S` for Wolf3D.**
-
-### Commands
-
-| Command | Action |
+| SD argument | Behavior |
 |---|---|
-| `RDMA /A` | Reload the saved circular buffer at the end of each pass. |
-| `RDMA /S` | Stop at the end of one DMA buffer and wait for reprogramming. Experimental. |
-| `RDMA /W` | Single-cycle playback plus the version-specific Wolf3D fix. |
-| `RDMA` | Show mode and counters, or help when unloaded. |
-| `RDMA /U` | Restore IRQ8 and release the resident driver after quitting the game. |
+| none or `/A` | SD360 circular playback for continuously mixed audio, including protected-mode games. 944 resident bytes. |
+| `/W` | SDG2 single-cycle playback with automatic wait detection. 2,368 resident bytes. Real mode only. Avoid EMM386, debuggers and DOS extenders. |
+| `WOLF` | Load G2, start Wolf3D with `-NOSS`, show statistics and unload on normal exit. |
+| `/S` | Experimental SD360 single-cycle playback. A game that waits with interrupts disabled can hang. |
+| `/I` | Display the active driver and hexadecimal counters. |
+| `/U` | Remove the driver after quitting. The card remains enabled and BLASTER stays set. |
+| `/?` | Show help. Use CALL when invoking SD from another batch file. |
 
-Choose one mode per game. Unload before switching. Do not stack versions or install another resident over RDMA. Leave the card inserted. Reboot if the game leaves the DSP or interrupt system in an unknown state.
+**Use the launcher for /W.** Directly running `SD360 /W` still selects the old version-specific RAM patch. The [launcher](360ce/SOFTDMA/SD.BAT) uses `SDG2 /W`, which leaves game instructions intact. SDMODE checks the IRQ8 handler and exits. A second load displays status. Unload before changing modes. Reboot if a game hangs or takes over the interrupt vector. See the [DOS reference](360ce/SOFTDMA/README.TXT) for manual commands.
 
-## The 22Ch experiment
+## ThinkPad 360CE results
 
-At SB base 220h, `226h` resets the DSP. Software normally reads `22Ch` to check write readiness and writes commands and parameters there. Direct DAC playback uses command `10h` before each sample and requires the CPU to pace each sample.
+| Test | Observed result |
+|---|---|
+| FastDoom, SD360 /A | Playable with effects. The player reported 25–27 fps with occasional drops to 18. No paired frame-rate baseline was recorded. |
+| Wolfenstein 3-D, G2 /W, -NOSS | Completed level one with clear effects. Two waits detected in one scan. 219 and 147 breakpoint hits, 72 busy waits assisted, zero stalls and zero timeouts. |
+| G2 diagnostic | All four breakpoint slots fired. 24 early stops and eight full transfers, zero timeouts. |
+| Launcher | Load, status, conflict protection and removal checked on hardware across /A, /S and /W. The games used test launchers. The WOLF shortcut did not get a separate full playthrough. |
+| Duke Nukem II | **Freezes.** G2 hung at level start. A diagnostic build played several effects before freezing with repeated wait timeouts. Cause unresolved. |
+| Tyrian and Cannon Fodder | Failed in earlier testing. No successful retest with this package. |
 
-On our ES1688 we observed an apparently undocumented behavior. After starting ordinary SB DMA playback, **raw sample writes to `22Ch` while the DSP indicated sustained busy advanced playback**. The same compatibility-mode test using `22Fh` did not complete. With command `14h`, requests for 8, 32 and 128 bytes reached completion after the corresponding number of writes. A streaming test then produced two distinct audible tones and 32 real IRQ5 events for 8,192 bytes.
+Wolf3D (EXE CRC32 `FBE11EB3`) started 153 transfers and wrote 354,891 sample bytes. 72 transfers reached terminal count. Effects can end early when another sound interrupts them. G2 stayed armed through 187 brief IRQ5 vector changes and released the breakpoints on exit. Both wait loops read back unchanged during play. One completed level gives limited evidence about long sessions.
 
-This establishes useful behavior on the tested chip. We have not established the internal FIFO path, its depth in this mode or whether another revision accepts the same writes. See the [original probe](bench/RXTEST.md) and [measured results](bench/RESULTS.md).
+[Wolf3D results](360ce/tests/RESULTS.TXT) · [Exit counters](360ce/tests/G2WRUN.LOG) · [Live samples](360ce/tests/watch.csv) · [Four-slot probe](360ce/tests/G2PROBE.LOG)
 
-## How RDMA works
+Earlier player reports include Abuse, Heretic, Doom, Rise of the Triad, Earthworm Jim 2, Prince of Persia and Virtual Pool. These games still need confirmation with this exact package. The [560 results](RDMA04.md) cover earlier builds, including Warcraft under DOS/4GW.
 
-```text
-Game programs DMA1 address/count        Game sends normal SB commands
-               |                                     |
-               v                                     v
-        8237 registers <---- RDMA reads/updates     ESS DSP
-                               ^                     ^   |
-Game's PCM buffer in RAM ------+----- CPU OUT 22Ch --+   +--> IRQ5 to game
-                               |
-                         RTC IRQ8, 1024 Hz
-```
+### Foreground work lost during 8-bit mono playback
 
-1. The interrupt handler checks `22Ch` for bit 7 set and bit 6 clear, then repeats the check 24 times to filter out brief command activity.
-2. It reads DMA1's page, address and remaining count. A changed position can indicate that the game programmed a new buffer. It rejects exhausted counts, buffers crossing a 64 KiB boundary and addresses outside the supported conventional memory range.
-3. It attempts up to 40 samples per tick, checking status between writes. The DSP controls playback timing. The game retains its IRQ5 handler.
-4. RDMA masks channel 1 briefly to write back progress. In `/A` it reloads the saved start and count on wrap. In `/S` and `/W` it leaves the finished channel masked with count `FFFFh`.
+Each run measured how many iterations of a foreground loop could execute with the driver idle and during playback. Loss is 100 × (1 − active / idle). The table averages two runs per build and rate. Lower is better.
 
-IBM's [DMA emulation patent US5784595A](https://patents.google.com/patent/US5784595A/en) describes a host copying data using addresses taken from the DMA controller. Its example has card-side command detection. SoftDMA infers demand from status and DMA state. This is why mode selection is manual and short sounds, abrupt stops, pauses or long interrupt-disabled sections can still cause trouble.
+| Bytes/s | RDMA 0.4 | SD360 | Relative reduction in loss |
+|---:|---:|---:|---:|
+| 8,000 | 20.6% | 14.7% | 28.5% |
+| 10,989 | 26.1% | 19.1% | 27.0% |
+| 16,129 | 35.6% | 26.3% | 26.0% |
+| 22,222 | 46.8% | 35.0% | 25.2% |
 
-RDMA does not synthesize the hardware terminal-count bit, translate virtual addresses or emulate an entire Sound Blaster. Progress occurs in bursts. The 8237 byte flip-flop is shared across channels. Concurrent DMA programming can interfere. Protected-mode games need to allow enough RTC service. The driver targets 8-bit playback.
+Both builds counted 888 IRQ5 events across their timed intervals and zero block mismatches. The percentages describe this synthetic workload. Actual frame rates depend on the game. [Raw measurements](360ce/tests/POST.CSV) · [Test sources and notes](360ce/tests/)
 
-## Build and test
+## How it works
 
-Use NASM (tested with 2.16.03) from [driver](driver/).
+The game programs the motherboard's 8237 DMA controller even though the PC Card lacks an ISA DMA connection. Following the current-address and count approach in [IBM US5784595A](https://patents.google.com/patent/US5784595A/en), SoftDMA reads the programmed buffer, copies samples with the CPU and updates the controller's visible position. It does not synthesize every 8237 status bit.
 
-```text
-nasm -f bin RDMA.ASM -o RDMA.COM
-nasm -f bin RDTEST.ASM -o RDTEST.COM
-nasm -f bin -DSINGLE RDTEST.ASM -o RDSINGLE.COM
-nasm -f bin RDCOOP.ASM -o RDCOOP.COM
-nasm -f bin RXMTEST.ASM -o RXMTEST.COM
-```
+The key hardware observation was that this ESS revision accepts sample writes through the DSP command port at **22Ch** during playback. The game still programs the real DSP. The card clocks samples and raises IRQ5. The TSR feeds it from RTC IRQ8 at 1,024 Hz without trapping I/O. This behavior was measured on the tested card and may differ on other chips.
 
-The tested COM is 3,234 bytes on disk. It retains 57 paragraphs (912 bytes including the PSP). The installer and executable verification code are discarded.
+SD360 limits each interrupt to 40 bytes. It checks status 24 times at startup, six on subsequent auto-init bursts and nine per byte. Shorter delays sometimes stalled sustained playback. It also checks bit 0 at **226h** to avoid feeding the chip during reset. [Reset test](360ce/tests/GUARD.LOG)
 
-**Bench tests drive real hardware.** Keep volume low, check IRQ5 is free and masked, and quit all audio software first. Install the mode shown, run one test and unload with `RDMA /U`.
+A game can disable interrupts while waiting for the DSP, preventing IRQ8 from feeding it. G2 scans an 8 KiB window near the game's IRQ5 handler in chunks of up to 256 bytes per tick. It places up to four 486 execution breakpoints on matching conditional branches. The debug exception can run with interrupts disabled. G2 checks the instruction and interrupt context before helping the transfer and resuming the branch.
 
-| Program | Mode | Expected result in hex |
-|---|---|---|
-| `RDTEST` | `/A` | Count `03FF`, IRQ5 `0020` |
-| `RDSINGLE` | `/S` | Count `FFFF`, IRQ5 `0001` |
-| `RDCOOP` | `/S` | `0020` cycles, `0018` stops, `0008` completions, zero timeouts. Calls the wait helper explicitly. |
-| `RXMTEST` | `/A` | `0020` DSP interrupts, `0006` MIDI bytes. Sends one note on/off at 330h. |
+G1 froze during extended play. G2 tolerates brief IRQ5 changes, releasing the breakpoints after eight ticks away and rechecking cached sites on return. The exact cause of the earlier freeze remains unknown. Unrecognized loops, early waits and code outside the scan window can still hang. We found no usable periodic NMI route on this laptop. [NMI investigation](360ce/tests/NMI.md)
 
-See [RDMA.TXT](driver/RDMA.TXT) for counter definitions. For a compatibility report, include the card, ESS ID, laptop, DOS version, enabler output, game version, mode, audible result and the counters before unloading.
+## Build and licensing
 
-## Licensing
+Use NASM 2.16.03. From [360ce/SOFTDMA](360ce/SOFTDMA/) run
 
-* **SoftDMA** © 2026 babkenzo. The RDMA driver, original diagnostics, earlier SoftDMA drivers and accompanying documentation are available under the [MIT License](LICENSE). The driver ZIP includes this notice as `LICENSE.TXT`.
-* **AUDRX2** is a separate derivative of zikolas's AUDIGO. The enabler source and binaries in [enabler](enabler/), [AUDRX2.zip](downloads/AUDRX2.zip) and [RX2W.zip](history/RX2W.zip) remain under the [GNU General Public License version 2](enabler/AUDRX2/LICENSE). Both enabler archives include the corresponding source and GPL text. The root MIT license does not apply to AUDRX2 or its derivatives.
+~~~bat
+nasm -f bin SD360.ASM -o SD360.COM
+nasm -f bin SDG2.ASM -o SDG2.COM
+nasm -f bin SDMODE.ASM -o SDMODE.COM
+~~~
+
+From [360ce/AUDIGO/src](360ce/AUDIGO/src/) run `nasm -f bin AUDIGO.ASM -o AUDIGO.COM`. Place all four COM files beside SD.BAT and README.TXT. The test sources are optional laboratory tools and may change hardware settings.
+
+SoftDMA and its original diagnostics use the [MIT license](LICENSE). The package includes [AUDIGO 1.1-RX1](360ce/AUDIGO/RX5572.TXT), a separate modification of zikolas's AUDIGO under [GPL v2](360ce/AUDIGO/LICENSE). Its full corresponding source is in the source download. The earlier [AUDRX2](enabler/AUDRX2.TXT) remains available under [GPL v2](enabler/AUDRX2/LICENSE) for the previous MIDI setup. The 360CE results cover RX1 with MIDI off.
 
 ## Contributors
 
-* [babkenzo](https://github.com/babkenzo) — project direction, hardware experiments and listening tests on the ThinkPad 560.
-* [Codex](https://github.com/openai/codex) — AI assistance with the assembly driver, diagnostic tools, hardware testing and documentation.
+* [babkenzo](https://github.com/babkenzo) — project direction, hardware experiments, gameplay and listening tests on the ThinkPad 560 and 360CE.
+* [Codex](https://github.com/openai/codex) — AI assistance with assembly programming, diagnostics, hardware testing and documentation.
 
-## Files and credits
-
-* [driver](driver/) contains the current source, binaries, DOS instructions and test results.
-* [enabler](enabler/) contains AUDRX2, a separate modification of zikolas's AUDIGO 1.1. The [RX2 notes](enabler/AUDRX2.TXT) explain the mixer IRQ selection. Follow the instructions above for RDMA 0.4. The enabler retains its [GPL v2 license](enabler/AUDRX2/LICENSE). Rebuild from `enabler/AUDRX2/src` with `nasm -f bin AUDIGO.ASM -o AUDRX2.COM`.
-* [bench](bench/) contains the original playback experiments. The mixer probes change hardware settings. Reinitialize the card after testing.
-* [history](history/) preserves earlier releases and their contemporary notes. Some old launchers omit `-NOSS`. Use the current commands above. RX2W is an optional experimental enabler with a Wolf launcher, tested offline only.
-* Further reading includes the [ESS ES1688 product brief](https://www.alsa-project.org/files/pub/manuals/ess/PB1688B.PDF), the related [ES1868 data sheet](https://www.alsa-project.org/files/pub/manuals/ess/DS1868B.PDF), [Creative's DSP programming reference](https://pdos.csail.mit.edu/6.828/2018/readings/hardware/SoundBlaster.pdf#page=24) and [id Software's Wolf3D sound manager](https://github.com/id-Software/wolf3d/blob/master/WOLFSRC/ID_SD.C).
+For compatibility reports, include the laptop, card and ESS ID, DOS and game versions, enabler switches, driver mode, audible result and `SD /I` output before unloading.

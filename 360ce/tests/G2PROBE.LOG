@@ -1,0 +1,9 @@
+SDG2 G2 installed. Generic /W wait detection
+Run one real-mode game, then SDG2 /U. No debuggers or extenders.
+G2TEST hex: done stops irq5 timeout  0020 0018 0008 0000
+Generic /W wait detection
+Hex tLo Hi bLo Hi starts ends bad pend stall busy help timeout arms
+ 094C 0000 3E5B 0000 0020 0008 0000 0000 0000 0011 0011 0000 0001
+Hex hit0 hit1 hit2 hit3 skip drop clash scans found over stale away back max
+ 0011 0018 0010 0018 0000 0001 0000 0001 0004 0000 0000 0008 0000 0008
+SDG2 G2 removed
